@@ -136,6 +136,17 @@ h2::after{content:"";position:absolute;left:18%;right:18%;bottom:4px;height:12px
 #mini{position:fixed;z-index:20;width:54px;height:54px;right:max(14px,calc(50vw - 226px));bottom:max(14px,env(safe-area-inset-bottom));transition:opacity .4s,visibility .4s}
 #mini svg{width:13px;height:13px}
 #mini.off{opacity:0;visibility:hidden}
+/* Invitation à descendre */
+#suite{position:fixed;z-index:21;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);min-height:58px;padding:7px 20px 7px 14px;border:2px solid var(--gold);border-radius:99px;background:#fff;color:var(--navy);font-weight:600;font-size:14px;line-height:1.3;text-align:left;box-shadow:0 10px 28px rgba(var(--n),.45);transition:opacity .4s,visibility .4s,transform .4s var(--ease)}
+#suite.off{opacity:0;visibility:hidden;transform:translate(-50%,24px)}
+#suite svg{flex:none;width:34px;height:42px;overflow:visible}
+#suite .main{animation:glisse 1.7s ease-in-out infinite}
+#suite .fl{animation:fleche 1.7s ease-in-out infinite}
+#suite.petit{padding:7px 12px;left:max(14px,calc(50vw - 226px));transform:none}
+#suite.petit.off{transform:translateY(24px)}
+#suite.petit span{display:none}
+@keyframes glisse{0%,12%{transform:translateY(9px)}60%,80%{transform:translateY(-7px)}100%{transform:translateY(9px)}}
+@keyframes fleche{0%,12%{opacity:.15}60%{opacity:1}100%{opacity:.15}}
 @keyframes spin{to{transform:rotate(1turn)}}
 .date{position:relative;z-index:2;font:calc(var(--u)*13)/1.15 var(--script);padding:0 20px;text-wrap:balance;text-shadow:0 3px 12px rgba(var(--n),.5)}
 
@@ -369,6 +380,8 @@ dialog::backdrop{background:rgba(var(--n),.72)}
 
 <button class="vinyl off" id="mini" type="button" data-music><i></i><svg class="pl" viewBox="0 0 24 24"><path d="M7 3v18l14-9z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
 
+<button id="suite" class="off" type="button"><svg viewBox="0 0 34 42" aria-hidden="true"><path class="fl" d="M8 24V5M2.500 10.500 8 4l5.500 6.500" fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path class="main" d="M17 32V14.500a2.700 2.700 0 0 1 5.400 0V23l6.600 1.500c2 .5 3 1.700 2.800 3.700l-.9 6.300c-.3 2-1.600 3.500-3.900 3.500h-5.500c-1.500 0-2.700-.6-3.600-1.700l-5.100-6.200c-1.300-1.700.7-3.700 2.400-2.600z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span></span></button>
+
 <dialog id="form" aria-labelledby="formT">
   <button class="x" type="button" data-close aria-label="Fermer">×</button>
   <form novalidate>
@@ -417,7 +430,8 @@ const CONFIG = {
     oui: "se disent OUI",
     verset: "« Celui qui trouve une femme trouve le bonheur, et obtient une faveur de l'Éternel. »",
     versetRef: "Proverbes 18:22",
-    histoireTitre: "Il était une fois, nous..."
+    histoireTitre: "Il était une fois, nous...",
+    suite: "Descendez pour voir la suite"
   },
 
   histoire: "Votre histoire ici.\nLa rencontre, le premier regard, la demande : trois ou quatre phrases courtes suffisent.",
@@ -727,7 +741,7 @@ env.onclick = async () => {
   document.body.classList.remove("locked"); $("#page").inert = false;
   $("#hero h1").focus({ preventScroll: true });
   petals($("#drift"), 16);
-  watch();
+  watch(); guider();
   veil.classList.remove("on");
 };
 
@@ -736,6 +750,24 @@ function watch() {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
   $$(".page .r").forEach(e => io.observe(e));
   new IntersectionObserver(e => $("#mini").classList.toggle("off", e[0].isIntersecting)).observe($("#hero"));
+}
+
+/* ── « Descendez pour voir la suite » : visible au début, puis en petit si l'invité s'arrête ── */
+function guider() {
+  const b = $("#suite"), fin = $("#localisation").hidden ? $("#contacts") : $("#localisation");
+  let t, fini = false;
+  $("span", b).textContent = C.textes.suite || "Descendez pour voir la suite";
+  b.setAttribute("aria-label", $("span", b).textContent);
+  const montrer = () => { if (!fini) b.classList.remove("off"); };
+  b.onclick = () => scrollBy({ top: innerHeight * .8 });
+  addEventListener("scroll", () => {
+    clearTimeout(t);
+    if (scrollY < 60) { t = setTimeout(() => { b.classList.remove("petit"); montrer(); }, 1500); return; }
+    b.classList.add("off");
+    if (fin.getBoundingClientRect().top < innerHeight) fini = true;
+    else t = setTimeout(() => { b.classList.add("petit"); montrer(); }, 6000);
+  }, { passive: true });
+  t = setTimeout(montrer, 1800);
 }
 
 /* ── Tenues : agrandir ── */
