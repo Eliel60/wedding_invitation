@@ -1,0 +1,17 @@
+name = "invitations-mariage"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Clients et réponses au R.S.V.P
+[[d1_databases]]
+binding = "DB"
+database_name = "invitations-mariage"
+
+# Photos et musiques
+[[kv_namespaces]]
+binding = "MEDIA"
+
+[[rules]]
+type = "Data"
+globs = ["**/*.jpg"]
+fallthrough = true

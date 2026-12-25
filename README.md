@@ -17,11 +17,56 @@ Tout le site tient dans un seul fichier, `index.html` : HTML, CSS, JavaScript, p
 9. Localisation : lien Google Maps
 10. Cadeaux et contacts : appel et WhatsApp
 
-## Voir la page
+## Système d'administration
+
+`index.html` sert de modèle à un système qui gère plusieurs couples. L'administrateur crée une invitation par couple dans un formulaire, et chaque couple reçoit son propre lien, par exemple `https://votre-adresse/grace-et-david`.
+
+La page `/admin`, protégée par mot de passe, permet de :
+
+- créer, modifier, mettre en ligne ou supprimer une invitation ;
+- ajouter les photos, réduites automatiquement, et la musique ;
+- copier le lien ou l'envoyer au client par WhatsApp ;
+- lire les réponses au R.S.V.P et les télécharger pour Excel.
+
+L'aperçu WhatsApp de chaque couple est créé automatiquement. Une partie laissée vide est masquée sur l'invitation.
+
+Le système fonctionne sur [Cloudflare Workers](https://workers.cloudflare.com), avec une base D1 pour les clients et les réponses, et un espace KV pour les photos et la musique.
+
+| Fichier | Rôle |
+|---|---|
+| `src/worker.js` | Serveur |
+| `src/admin.html` | Page administrateur |
+| `index.html` | Modèle de l'invitation |
+| `wrangler.toml` | Réglages Cloudflare |
+
+### Installer
+
+Il faut [Node.js](https://nodejs.org) et un compte Cloudflare.
+
+```
+npm install
+npx wrangler login
+npm run deploy
+npm run motdepasse
+```
+
+La troisième commande crée la base et l'espace de stockage, puis affiche l'adresse du site. La dernière demande le mot de passe administrateur : 10 caractères au minimum, et de préférence une longue phrase. Il n'est jamais écrit dans ce dépôt. Le changer déconnecte toutes les sessions ouvertes.
+
+Après une modification du code ou du modèle, relancez `npm run deploy`.
+
+### Essayer sur son ordinateur
+
+Créez un fichier `.dev.vars` contenant `ADMIN_PASSWORD=un-mot-de-passe-de-test`, lancez `npm run dev`, puis ouvrez `http://localhost:8787/admin`.
+
+## Utiliser le fichier seul
+
+Les parties suivantes concernent l'usage de `index.html` sans le système d'administration, pour un seul couple.
+
+### Voir la page
 
 Téléchargez `index.html` et ouvrez-le dans un navigateur.
 
-## Personnaliser
+### Personnaliser
 
 Ouvrez `index.html` dans un éditeur de texte et cherchez `const CONFIG`. Tout ce qui change d'un couple à l'autre s'y trouve.
 
@@ -43,7 +88,7 @@ Ouvrez `index.html` dans un éditeur de texte et cherchez `const CONFIG`. Tout c
 
 Dans un texte, `\n` crée un retour à la ligne.
 
-### Photos
+#### Photos
 
 Placez les fichiers à côté de `index.html`, puis indiquez leur chemin, par exemple `"photos/couple.jpg"`. Une adresse `https` convient aussi. Si un champ reste vide ou si une photo ne se charge pas, un dessin provisoire s'affiche.
 
@@ -57,7 +102,7 @@ Placez les fichiers à côté de `index.html`, puis indiquez leur chemin, par ex
 
 Compressez les photos avant de les ajouter : beaucoup d'invités ouvriront la page avec leurs données mobiles.
 
-## Recevoir les réponses
+### Recevoir les réponses
 
 Le formulaire envoie ses réponses à l'adresse indiquée dans `rsvp.endpoint`. Il faut un service de formulaires, par exemple [Formspree](https://formspree.io) :
 
@@ -67,7 +112,7 @@ Le formulaire envoie ses réponses à l'adresse indiquée dans `rsvp.endpoint`. 
 
 Les champs envoyés sont `presence`, `nom`, `telephone` et `relation`. Sans adresse, l'invité voit un message d'erreur et rien n'est envoyé.
 
-## Mettre en ligne avec GitHub Pages
+### Mettre en ligne avec GitHub Pages
 
 1. Dans le dépôt GitHub, ouvrez **Settings**, puis **Pages**.
 2. Choisissez la branche `main` et le dossier `/ (root)`, puis enregistrez.
@@ -75,7 +120,7 @@ Les champs envoyés sont `presence`, `nom`, `telephone` et `relation`. Sans adre
 
 Avec un compte GitHub gratuit, le dépôt doit être public.
 
-## Aperçu WhatsApp
+### Aperçu WhatsApp
 
 WhatsApp ne lit pas `CONFIG`. Les balises d'aperçu doivent donc être recopiées en haut du fichier pour chaque couple :
 

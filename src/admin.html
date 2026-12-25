@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administration des invitations</title>
+<style>
+:root{--royal:#1E3FAE;--navy:#14205C;--pale:#EAF4FC;--line:#C9D6EA;--gold:#C9A24B;--ok:#17693F;--bad:#A3172B}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif;color:var(--navy);background:var(--pale);padding-bottom:110px}
+header{background:var(--navy);color:#fff}
+header>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
+.w{max-width:820px;margin:0 auto;padding:0 16px}
+main.w{padding-top:24px}
+h1{font-size:19px}h2{font-size:25px;line-height:1.25;overflow-wrap:anywhere}h3{font-size:18px}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--royal);background:#fff;color:var(--royal);font-weight:600;text-decoration:none;cursor:pointer;text-align:center}
+.b.p{background:var(--royal);color:#fff}
+.b.d{border-color:var(--bad);color:var(--bad)}
+.b.t{border-color:transparent;background:none}
+header .b{background:none;color:#fff;border-color:#7E8FC9}
+.b:disabled{opacity:.55;cursor:progress}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top{justify-content:space-between;margin-bottom:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.card .row{margin-top:14px}
+.muted{color:#4A5A86;font-size:15px}
+.tag{font-size:14px;font-weight:600;padding:2px 10px;border-radius:99px;background:#F4EBD3;color:#6B4C0C}
+.tag.on{background:#DDF3E6;color:var(--ok)}
+label,.lab{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+input:not([type=color]):not([type=file]),textarea,select{width:100%;min-height:46px;padding:9px 12px;border:1px solid #8497BF;border-radius:10px;background:#fff;font-size:16px}
+textarea{min-height:110px;resize:vertical}
+input[type=color]{width:54px;height:46px;padding:3px;border:1px solid #8497BF;border-radius:10px;background:#fff;flex:none}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.f{margin-top:16px}.f small{display:block;color:#4A5A86;font-size:14px;margin-top:4px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 16px}
+details{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+summary{padding:16px 18px;font-weight:700;font-size:17px;cursor:pointer}
+details>div{padding:0 18px 20px}
+.li{display:flex;gap:8px;margin-top:8px;align-items:center}.li input:not([type=color]){flex:1;min-width:0}
+.li .b{padding:8px 12px;flex:none}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:16px}
+.ph>div{position:relative}
+.drop{display:grid;place-items:center;height:150px;border:2px dashed #8497BF;border-radius:12px;background:var(--pale) center/contain no-repeat;color:var(--royal);font-size:15px;cursor:pointer;text-align:center;padding:8px;margin:0}
+.drop.has{border-style:solid;color:transparent}
+input:focus-visible+.drop{outline:3px solid var(--gold);outline-offset:2px}
+.ph .b{width:100%;min-height:44px;margin-top:6px}
+.save{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 0;z-index:5}
+.save .w{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.save .muted{flex:1 1 130px}
+.todo{background:#FBF5E4;border-color:#E4D3A2}.todo ul{padding-left:20px;margin-top:6px}
+table{width:100%;border-collapse:collapse}td,th{padding:10px 8px;text-align:left;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{font-size:14px;border:0}
+.nums{display:flex;gap:28px;margin-bottom:12px}.nums b{display:block;font-size:30px;line-height:1.1}
+.err{color:var(--bad);font-weight:600;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+@media(max-width:600px){tr{display:block;padding:10px 0;border-top:1px solid var(--line)}thead{display:none}td{display:block;border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>Invitations de mariage</h1><button class="b" id="out" type="button" hidden>Déconnexion</button></div></header>
+<main class="w" id="app"></main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), app = $("#app");
+const E = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
+const B = (t, onclick, cls = "") => E("button", { type: "button", className: "b " + cls, textContent: t, onclick });
+let tt; const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 3500); };
+const digits = s => (s || "").replace(/\D/g, "");
+
+async function api(path, method = "GET", body, type = "application/json") {
+  let r;
+  try { r = await fetch("/api/" + path, { method, body: body == null ? undefined : type === "application/json" ? JSON.stringify(body) : body, headers: body == null ? {} : { "Content-Type": type } }); }
+  catch { throw Error("Pas de connexion. Réessayez."); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== "login") { dirty = false; login(); }
+  if (!r.ok) throw Error(d.erreur || "Une erreur est survenue.");
+  return d;
+}
+const run = (btn, f) => async () => { btn.disabled = true; try { await f(); } catch (e) { toast(e.message); } btn.disabled = false; };
+const act = (t, f, cls) => { const b = B(t, null, cls); b.onclick = run(b, f); return b; };
+
+/* ── Modèle de départ d'une nouvelle invitation ── */
+const DEPART = {
+  textes: { ouverture: "Cliquez sur le bouton de l'enveloppe", oui: "se disent OUI", verset: "« Celui qui trouve une femme trouve le bonheur, et obtient une faveur de l'Éternel. »", versetRef: "Proverbes 18:22", histoireTitre: "Il était une fois, nous..." },
+  photos: { modeles: [] }, theme: {}, lieu: {},
+  rsvp: { merciOui: "Votre présence est confirmée. Nous avons hâte de célébrer avec vous.", merciNon: "Votre réponse est bien enregistrée. Vous serez avec nous par la pensée." },
+  programme1: [{ nom: "Civilité", heure: "09H00" }, { nom: "Brunch", heure: "11H30" }], programme2: [{ nom: "Dot", heure: "16H00" }, { nom: "Réjouissances", heure: "19H00" }],
+  tenueJour: { titre: "Style vestimentaire classe", note: "Tenue de ville élégante, dans les tons ci-dessous.", couleurs: [["Bleu marine", "#14205C"], ["Bleu pâle", "#DCEEFB"], ["Bleu ciel", "#5BB0E8"], ["Gris ardoise", "#708090"]] },
+  tenueSoir: { titre: "Style vestimentaire afritude", note: "Pagne, wax ou tenue traditionnelle : portez vos plus belles couleurs." },
+  cadeaux: { texte: "Votre présence est notre plus beau cadeau.", options: [] },
+  contacts: [], messageWhatsApp: "Bonjour, je vous écris au sujet du mariage.",
+  partage: { description: "Vous êtes invité(e) à célébrer notre mariage. Touchez pour ouvrir l'enveloppe." }
+};
+
+/* ── Connexion ── */
+function login() {
+  $("#out").hidden = true;
+  const i = E("input", { type: "password", id: "mdp", autocomplete: "current-password", required: true }), er = E("p", { className: "err", role: "alert" });
+  const b = E("button", { className: "b p", type: "submit", textContent: "Se connecter" });
+  app.replaceChildren(E("form", { className: "card", style: "max-width:400px;margin:40px auto", async onsubmit(e) { e.preventDefault(); er.textContent = ""; b.disabled = true; try { await api("login", "POST", { motdepasse: i.value }); route(); } catch (x) { er.textContent = x.message; } b.disabled = false; } },
+    E("h2", { textContent: "Connexion" }), E("div", { className: "f" }, E("label", { htmlFor: "mdp", textContent: "Mot de passe administrateur" }), i), er, E("div", { className: "row" }, b)));
+  i.focus();
+}
+
+/* ── Partage du lien ── */
+const lien = c => location.origin + "/" + c.slug;
+const copier = async c => { try { await navigator.clipboard.writeText(lien(c)); toast("Lien copié"); } catch { prompt("Copiez le lien :", lien(c)); } };
+const envoyer = c => E("a", { className: "b", target: "_blank", rel: "noopener", textContent: "Envoyer par WhatsApp", href: `https://wa.me/${digits(c.tel)}?text=${encodeURIComponent(`Bonjour, voici votre invitation de mariage, prête à partager avec vos invités :\n${lien(c)}`)}` });
+
+/* ── Liste ── */
+async function liste() {
+  const l = await api("clients");
+  const nouveau = B("Nouvelle invitation", () => { form.hidden = false; a.focus(); }, "p");
+  const a = E("input", { id: "na", maxLength: 60, required: true }), m = E("input", { id: "nm", maxLength: 60, required: true }), ok = E("button", { className: "b p", type: "submit", textContent: "Créer" });
+  const form = E("form", { className: "card", hidden: true, onsubmit(e) { e.preventDefault(); run(ok, async () => { const r = await api("clients", "POST", { config: { ...DEPART, mariee: a.value, marie: m.value } }); location.hash = "#/modifier/" + r.id; })(); } },
+    E("h3", { textContent: "Nouvelle invitation" }), E("div", { className: "g" }, E("div", { className: "f" }, E("label", { htmlFor: "na", textContent: "Prénom de la mariée" }), a), E("div", { className: "f" }, E("label", { htmlFor: "nm", textContent: "Prénom du marié" }), m)), E("div", { className: "row" }, ok, B("Annuler", () => form.hidden = true, "t")));
+  app.replaceChildren(...[E("div", { className: "row top" }, E("h2", { textContent: "Vos couples" }), nouveau), form,
+    ...l.map(c => E("article", { className: "card" },
+      E("div", { className: "row", style: "margin:0;justify-content:space-between" }, E("h3", { textContent: `${c.mariee} & ${c.marie}` }), E("span", { className: "tag" + (c.publie ? " on" : ""), textContent: c.publie ? "En ligne" : "Brouillon" })),
+      E("p", { className: "muted", textContent: `${c.date || "Date à remplir"}. Réponses : ${c.total}, dont ${c.oui} oui.` }),
+      E("div", { className: "row" }, E("a", { className: "b p", href: "#/modifier/" + c.id, textContent: "Modifier" }), E("a", { className: "b", href: "#/reponses/" + c.id, textContent: "Réponses" }), c.publie && B("Copier le lien", () => copier(c)), c.publie && envoyer(c)))),
+    !l.length && E("p", { className: "card", textContent: "Aucune invitation pour l'instant. Créez la première avec les prénoms du couple, puis ajoutez les photos et les informations." })].filter(Boolean));
+}
+
+/* ── Photos : réduites dans le navigateur avant l'envoi ── */
+async function bitmap(file) { try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { throw Error("Photo illisible. Les photos iPhone au format HEIC doivent d'abord être converties en JPG."); } }
+const blob = (cv, type, q) => new Promise(r => cv.toBlob(r, type, q));
+async function reduire(file, W, H, transparent) {
+  const im = await bitmap(file), k = Math.min(1, Math.max(W / im.width, H / im.height)), cv = E("canvas", { width: Math.round(im.width * k), height: Math.round(im.height * k) }), x = cv.getContext("2d");
+  if (!transparent) { x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); }
+  x.drawImage(im, 0, 0, cv.width, cv.height);
+  return blob(cv, transparent ? "image/webp" : "image/jpeg", .82);
+}
+async function apercu(file) {
+  const im = await bitmap(file), cv = E("canvas", { width: 1200, height: 630 }), x = cv.getContext("2d");
+  x.fillStyle = "#DCEEFB"; x.fillRect(0, 0, 1200, 630);
+  const k = Math.max(1200 / im.width, 630 / im.height), w = im.width * k, h = im.height * k;
+  x.drawImage(im, (1200 - w) / 2, (630 - h) * .25, w, h);
+  let b; for (const q of [.82, .7, .55, .4]) { b = await blob(cv, "image/jpeg", q); if (b.size < 290000) break; }
+  return b;
+}
+
+/* ── Éditeur ── */
+let dirty = false, busy = 0;
+const getP = (o, p) => p.split(".").reduce((x, k) => x?.[k], o);
+const setP = (o, p, v) => { const k = p.split("."), l = k.pop(); k.reduce((x, y) => x[y] ??= {}, o)[l] = v; };
+const frDate = iso => { if (!iso) return ""; const s = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T00:00Z")).replace(/ 1 /, " 1er "); return s[0].toUpperCase() + s.slice(1); };
+async function editeur(id) {
+  const c = await api("clients/" + id), d = c.config; dirty = false; busy = 0; let n = 0;
+  const etat = E("span", { className: "muted", role: "status", textContent: "Enregistré" });
+  const touch = () => { dirty = true; etat.textContent = "Non enregistré"; todo(); };
+  const wrap = (lab, input, aide) => { input.id = "f" + ++n; return E("div", { className: "f" }, E("label", { htmlFor: input.id, textContent: lab }), input, aide && E("small", { textContent: aide })); };
+  const T = (lab, p, aide, long) => wrap(lab, E(long ? "textarea" : "input", { value: getP(d, p) || "", oninput(e) { setP(d, p, e.target.value); touch(); } }), aide);
+  const D = (lab, iso, p, aide) => wrap(lab, E("input", { type: "date", value: getP(d, iso) || "", oninput(e) { setP(d, iso, e.target.value); setP(d, p, frDate(e.target.value)); touch(); } }), aide);
+  const S = (t, open, ...k) => E("details", { open }, E("summary", { textContent: t }), E("div", {}, ...k));
+  /* listes : cols = [clé, libellé, type] */
+  const L = (titre, p, cols, vide, max) => {
+    const box = E("div"), arr = () => getP(d, p) || (setP(d, p, []), getP(d, p));
+    const draw = () => box.replaceChildren(...[...arr().map((it, i) => E("div", { className: "li" }, cols.map(([k, lab, type]) => E("input", { type: type || "text", placeholder: type === "color" ? "" : lab, ariaLabel: `${lab}, ligne ${i + 1}`, value: type === "time" ? it[k].replace(/H/i, ":") : it[k] ?? "", oninput(e) { it[k] = type === "time" ? e.target.value.replace(":", "H") : e.target.value; touch(); } })), E("button", { type: "button", className: "b d", textContent: "×", ariaLabel: `Supprimer la ligne ${i + 1}`, onclick() { arr().splice(i, 1); draw(); touch(); } }))), arr().length < max && E("div", { className: "row", style: "margin-top:8px" }, B("Ajouter", () => { arr().push(vide()); draw(); touch(); }))].filter(Boolean));
+    draw(); return E("div", { className: "f" }, E("span", { className: "lab", textContent: titre }), box);
+  };
+  const upload = async b => (await api(`clients/${id}/media`, "POST", b, b.type)).url;
+  const envoi = async f => { busy++; bs.disabled = bp.disabled = true; etat.textContent = "Envoi du fichier..."; try { await f(); touch(); } catch (e) { toast(e.message); etat.textContent = dirty ? "Non enregistré" : "Enregistré"; } if (!--busy) bs.disabled = bp.disabled = false; };
+  const P = (lab, get, set, W, H, tr, after) => {
+    const idf = "f" + ++n, inp = E("input", { type: "file", id: idf, accept: "image/*" }), dz = E("label", { htmlFor: idf, className: "drop", textContent: "Choisir une photo", ariaLabel: "Choisir : " + lab }), sup = B("Retirer", () => { set(""); after?.(null); show(); touch(); }, "d");
+    const show = () => { const u = get(); dz.classList.toggle("has", !!u); dz.style.backgroundImage = u ? `url("${u}")` : ""; sup.hidden = !u; };
+    inp.onchange = () => { const f = inp.files[0]; inp.value = ""; if (f) envoi(async () => { const u = await upload(await reduire(f, W, H, tr)); set(u); await after?.(f); show(); }); };
+    show(); return E("div", {}, E("span", { className: "lab", textContent: lab }), inp, dz, sup);
+  };
+  const PP = (lab, p, W, H, tr, after) => P(lab, () => getP(d, p), v => setP(d, p, v), W, H, tr, after);
+  const mod = Array.from({ length: 8 }, (_, i) => d.photos.modeles[i] || "");
+  const modele = i => P(`Modèle ${i + 1}`, () => mod[i], v => { mod[i] = v; d.photos.modeles = mod.filter(Boolean); }, 600, 800);
+  /* musique */
+  const son = E("audio", { controls: true, preload: "none", style: "width:100%;margin-top:8px" }), mi = E("input", { type: "file", accept: "audio/*", id: "mus" }), ms = B("Retirer la musique", () => { d.musique = ""; showM(); touch(); }, "d");
+  const showM = () => { son.hidden = ms.hidden = !d.musique; if (d.musique) son.src = d.musique; else son.removeAttribute("src"); };
+  mi.onchange = () => { const f = mi.files[0]; mi.value = ""; if (!f) return; if (f.size > 12e6) return toast("Musique trop lourde : 12 Mo maximum, moins de 3 Mo conseillé."); const t = f.type === "audio/mp3" ? "audio/mpeg" : f.type; envoi(async () => { d.musique = await upload(new Blob([f], { type: t })); showM(); }); };
+  showM();
+
+  const listeTodo = E("ul"), carteTodo = E("div", { className: "card todo" }, E("strong", { textContent: "À compléter avant d'envoyer le lien" }), listeTodo);
+  function todo() {
+    const m = [[!d.date, "Date du mariage"], [!d.photos.couple, "Photo du couple"], [!d.photos.table, "Photo de la table (un dessin est affiché en attendant)"], [!d.musique, "Musique"], [!d.histoire, "Histoire du couple"], [!d.lieu.nom, "Lieu"], [!d.rsvp.dateLimite, "Date limite de réponse"], [!d.contacts.some(x => digits(x.tel).length > 5), "Au moins un contact"]].filter(x => x[0]);
+    listeTodo.replaceChildren(...m.map(x => E("li", { textContent: x[1] }))); carteTodo.hidden = !m.length;
+  }
+  const tag = E("span"), liens = E("div", { className: "row" });
+  const entete = () => { tag.className = "tag" + (c.publie ? " on" : ""); tag.textContent = c.publie ? "En ligne" : "Brouillon"; liens.replaceChildren(E("a", { className: "b", target: "_blank", href: "/" + c.slug, textContent: "Voir la page" }), ...(c.publie ? [B("Copier le lien", () => copier(c)), envoyer(c)] : [])); bp.textContent = c.publie ? "Remettre en brouillon" : "Mettre en ligne"; };
+  const sauver = async pub => { const avant = JSON.stringify([d, c.tel, c.slug]); const r = await api("clients/" + id, "PUT", { config: d, tel: c.tel, slug: c.slug, publie: pub }); c.publie = r.publie; if (JSON.stringify([d, c.tel, c.slug]) === avant) { dirty = false; etat.textContent = "Enregistré"; } c.slug = slug.value = r.slug; entete(); };
+  const bs = act("Enregistrer", async () => { await sauver(c.publie); toast("Enregistré"); }, "p"), bp = act("", async () => { if (c.publie && !confirm("Les invités ne pourront plus ouvrir le lien. Continuer ?")) return; await sauver(!c.publie); toast(c.publie ? "En ligne. Le lien peut être envoyé." : "Remise en brouillon"); });
+  const slug = E("input", { value: c.slug, oninput(e) { c.slug = e.target.value; touch(); } });
+
+  app.replaceChildren(E("p", {}, E("a", { href: "#/", textContent: "Tous les couples" })),
+    E("div", { className: "row", style: "margin-top:8px" }, E("h2", { textContent: `${d.mariee} & ${d.marie}` }), tag), liens, E("div", { style: "height:16px" }), carteTodo,
+    S("Couple et date", true, E("div", { className: "g" }, T("Prénom de la mariée", "mariee"), T("Prénom du marié", "marie"), D("Date du mariage", "dateISO", "date"), D("Réponse souhaitée avant le", "rsvp.limiteISO", "rsvp.dateLimite")),
+      wrap("WhatsApp du client", E("input", { type: "tel", value: c.tel, oninput(e) { c.tel = e.target.value; touch(); } }), "Pour lui envoyer le lien. Ce numéro n'apparaît pas sur l'invitation. Avec l'indicatif du pays.")),
+    S("Photos et musique", true, E("div", { className: "ph" },
+      PP("Photo du couple", "photos.couple", 960, 1200, false, async f => { d.partage.image = f ? await upload(await apercu(f)) : ""; }),
+      PP("Couple détouré", "photos.coupleDetoure", 640, 800, true), PP("Table dressée", "photos.table", 960, 720), PP("Tissu wax", "photos.tissu", 300, 300)),
+      E("p", { className: "muted", style: "margin-top:10px", textContent: "La photo du couple sert aussi pour l'aperçu WhatsApp. Le couple détouré est une image à fond transparent (PNG). Sans tissu, un motif est dessiné." }),
+      E("div", { className: "f" }, E("span", { className: "lab", textContent: "Musique (MP3, moins de 3 Mo conseillé)" }), mi, E("label", { className: "b", htmlFor: "mus", style: "display:inline-flex", textContent: "Choisir une musique" }), son, ms)),
+    S("Histoire et thème", false, T("Histoire du couple", "histoire", "Trois ou quatre phrases courtes.", true), T("Nom du thème", "theme.nom", "Par exemple : Wedding Dance. Vide, la partie est masquée."), T("Phrase du thème", "theme.phrase")),
+    S("Programme et tenues", false, L("Première partie", "programme1", [["nom", "Événement"], ["heure", "Heure", "time"]], () => ({ nom: "", heure: "" }), 10), T("Titre de la tenue de jour", "tenueJour.titre"), T("Note sur la tenue", "tenueJour.note"), L("Couleurs", "tenueJour.couleurs", [[1, "Couleur", "color"], [0, "Nom de la couleur"]], () => ["", "#1E3FAE"], 6),
+      L("Deuxième partie", "programme2", [["nom", "Événement"], ["heure", "Heure", "time"]], () => ({ nom: "", heure: "" }), 10), T("Titre de la tenue du soir", "tenueSoir.titre"), T("Note sur la tenue", "tenueSoir.note")),
+    S("Modèles inspirants", false, E("div", { className: "ph" }, mod.map((_, i) => modele(i)))),
+    S("Lieu", false, T("Nom du lieu et ville", "lieu.nom"), T("Lien Google Maps", "lieu.carte", "Vide, le bouton recherche le nom du lieu.")),
+    S("Cadeaux et contacts", false, T("Message pour les cadeaux", "cadeaux.texte", "", true), L("Moyens de paiement", "cadeaux.options", [["nom", "Mobile Money, banque..."], ["valeur", "Numéro"]], () => ({ nom: "", valeur: "" }), 6), L("Contacts affichés aux invités", "contacts", [["nom", "Nom"], ["tel", "+243...", "tel"]], () => ({ nom: "", tel: "" }), 6)),
+    S("Textes", false, T("Texte sur l'enveloppe", "textes.ouverture"), T("Texte sur le ruban", "textes.oui"), T("Verset", "textes.verset", "", true), T("Référence du verset", "textes.versetRef"), T("Titre de l'histoire", "textes.histoireTitre"), T("Merci (présent)", "rsvp.merciOui"), T("Merci (absent)", "rsvp.merciNon"), T("Description de l'aperçu WhatsApp", "partage.description")),
+    S("Lien et suppression", false, wrap("Fin du lien", slug, `${location.origin}/... Si vous le changez, l'ancien lien ne fonctionnera plus.`), E("div", { className: "row", style: "margin-top:20px" }, act("Supprimer cette invitation", async () => { if (!confirm(`Supprimer définitivement ${d.mariee} & ${d.marie}, avec les photos et les réponses ?`)) return; await api("clients/" + id, "DELETE"); dirty = false; location.hash = "#/"; toast("Invitation supprimée"); }, "d"))),
+    E("div", { className: "save" }, E("div", { className: "w" }, etat, bp, bs)));
+  entete(); todo();
+}
+
+/* ── Réponses ── */
+async function reponses(id) {
+  const [c, l] = await Promise.all([api("clients/" + id), api(`clients/${id}/reponses`)]), oui = l.filter(r => r.presence === "Oui").length, quand = r => new Date(r.recu * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+  const csv = () => {
+    const q = v => `"${(/^[=@\t]|^[+-](?![\d\s().-]*$)/.test(v) ? "'" : "") + v.replace(/"/g, '""')}"`;
+    const t = "\ufeff" + [["Présence", "Nom", "Téléphone", "Relation", "Reçue le"], ...l.map(r => [r.presence, r.nom, r.telephone, r.relation, quand(r)])].map(r => r.map(q).join(";")).join("\r\n");
+    const a = E("a", { href: URL.createObjectURL(new Blob([t], { type: "text/csv" })), download: `reponses-${c.slug}.csv` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  app.replaceChildren(E("p", {}, E("a", { href: "#/", textContent: "Tous les couples" })), E("div", { className: "row top", style: "margin-top:8px" }, E("h2", { textContent: `Réponses de ${c.config.mariee} & ${c.config.marie}` }), l.length > 0 && B("Télécharger pour Excel", csv)),
+    E("div", { className: "nums" }, ...[["Présents", oui], ["Absents", l.length - oui], ["Total", l.length]].map(([t, v]) => E("div", {}, E("b", { textContent: v }), t))),
+    E("div", { className: "card" }, l.length ? E("table", {}, E("thead", {}, E("tr", {}, ...["Présence", "Nom", "WhatsApp", "Relation", "Reçue le", ""].map(t => E("th", { textContent: t })))), E("tbody", {}, ...l.map(r => E("tr", {}, E("td", {}, E("span", { className: "tag" + (r.presence === "Oui" ? " on" : ""), textContent: r.presence })), E("td", { textContent: r.nom }), E("td", {}, E("a", { href: "https://wa.me/" + digits(r.telephone), target: "_blank", rel: "noopener", textContent: r.telephone })), E("td", { textContent: r.relation }), E("td", { textContent: quand(r) }), E("td", {}, act("Supprimer", async () => { if (confirm(`Supprimer la réponse de ${r.nom} ?`)) { await api(`clients/${id}/reponses/${r.cle}`, "DELETE"); await reponses(id); } }, "d")))))) : "Aucune réponse pour l'instant."));
+}
+
+/* ── Navigation ── */
+let ici = location.hash;
+async function route() {
+  $("#out").hidden = false;
+  const [, v, id] = location.hash.split("/");
+  try { await (v === "modifier" ? editeur(id) : v === "reponses" ? reponses(id) : liste()); scrollTo(0, 0); }
+  catch (e) { if (!$("#mdp")) app.replaceChildren(E("p", { className: "card err", textContent: e.message }), E("a", { href: "#/", className: "b", textContent: "Retour à la liste" })); }
+}
+addEventListener("hashchange", () => { if (location.hash === ici) return; if (dirty && !confirm("Quitter sans enregistrer ?")) { history.replaceState(null, "", ici || "#/"); return; } dirty = false; ici = location.hash; route(); });
+addEventListener("beforeunload", e => { if (dirty || busy) e.preventDefault(); });
+$("#out").onclick = async () => { if (dirty && !confirm("Quitter sans enregistrer ?")) return; dirty = false; try { await api("logout", "POST"); } catch {} login(); };
+route();
+</script>
+</body>
+</html>

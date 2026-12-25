@@ -85,7 +85,7 @@ h2::after{content:"";position:absolute;left:18%;right:18%;bottom:4px;height:12px
 #opening canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #opening .names{position:relative;width:100%;font-size:calc(var(--u)*8.6);color:var(--royal)}
 #opening .names .ini{color:var(--navy)}
-#opening .amp{font-size:1.5em;color:var(--gold-deep);margin:.28em 0 .22em}
+#opening .amp{font-size:1.5em;color:var(--gold-deep);margin:.28em 0 .5em}
 .hint{position:relative;transition:opacity .4s;font-size:14px;font-weight:600;line-height:1.5}
 .opening-on .hint{opacity:0}
 .env{position:relative;z-index:2;width:min(calc(var(--u)*76),46svh);aspect-ratio:300/206;flex:none;border:0;padding:0;background:none;perspective:900px;filter:drop-shadow(0 16px 18px rgba(20,32,92,.35));animation:float 4.5s ease-in-out infinite}
@@ -116,7 +116,7 @@ h2::after{content:"";position:absolute;left:18%;right:18%;bottom:4px;height:12px
 .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(20,32,92,.12),transparent 30%,rgba(30,63,174,.18) 48%,rgba(30,63,174,.8) 78%,var(--royal))}
 #hero canvas{position:absolute;z-index:1;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .photo h1{position:absolute;z-index:2;left:18px;right:18px;bottom:8px;font-size:calc(var(--u)*8);font-weight:500;text-shadow:0 3px 14px rgba(10,16,60,.6)}
-.photo .amp{font-size:1.3em;margin:.22em 0 .2em}
+.photo .amp{font-size:1.3em;margin:.22em 0 .48em}
 .band{position:relative;z-index:2;margin:0 -2%;filter:drop-shadow(0 9px 9px rgba(10,16,60,.35))}
 .band img{width:100%;height:calc(var(--u)*17)}
 .band p{position:absolute;inset:0;display:grid;place-items:center;color:var(--navy);font-weight:600;font-size:calc(var(--u)*5.8);letter-spacing:.05em}
@@ -460,6 +460,7 @@ const CONFIG = {
 };
 /* ═════════════════════════ FIN DE CONFIG ═════════════════════════ */
 </script>
+<!-- CONFIG:CLIENT (remplacé par le serveur pour chaque couple, ne pas supprimer) -->
 
 <script>
 (() => {
@@ -478,6 +479,28 @@ const C = CONFIG, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = docu
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const get = p => p.split(".").reduce((o, k) => o?.[k], C) ?? "";
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+/* ── Invitation servie par le système d'administration : on masque ce qui n'est pas rempli ── */
+if (C.enLigne) {
+  const hide = (empty, sel) => { if (empty) $$(sel).forEach(e => e.hidden = true); };
+  C.photos.modeles = C.photos.modeles.filter(Boolean);
+  hide(!C.musique, "[data-music]");
+  hide(!C.textes.verset, ".verse");
+  hide(!C.histoire, "#histoire");
+  hide(!C.theme.nom, "#theme");
+  hide(!C.rsvp.dateLimite, "#rsvp .text");
+  hide(!C.programme1.length, "#programme");
+  hide(!C.programme2.length, "#programme2");
+  hide(!C.programme1.length && !C.programme2.length, '.menu li:has([href="#programme"])');
+  if (!C.programme1.length) $('.menu [href="#programme"]').href = "#programme2";
+  hide(!C.tenueJour.titre, "#programme .card");
+  hide(!C.tenueSoir.titre, "#programme2 .card");
+  hide(!C.photos.modeles.length, ".grid-title,#grid");
+  hide(!C.lieu.nom, '#localisation,.menu li:has([href="#localisation"])');
+  hide(!C.cadeaux.texte && !C.cadeaux.options.length, '#cadeaux,.menu li:has([href="#cadeaux"])');
+  hide(!C.contacts.length, '#people,#contacts h2,.menu li:has([href="#contacts"])');
+  if (!C.photos.coupleDetoure) { hide(true, "#rsvp .cut"); $("#rsvp").style.paddingBottom = "170px"; }
+}
 
 /* ── Dessins ── */
 const SVG = {
@@ -515,7 +538,7 @@ $$("[data-art]").forEach(e => { e.decoding = "async"; e.src = ART[e.dataset.art]
 /* ── Images provisoires ── */
 const uri = s => "data:image/svg+xml," + encodeURIComponent(s);
 const inner = k => SVG[k].replace(/^<svg[^>]*>|<\/svg>$/g, "");
-const label = (t, w, y, s) => `<text x="${w / 2}" y="${y}" text-anchor="middle" font-family="Georgia,serif" font-size="${s}" fill="#14205C">${t}</text>`;
+const label = (t, w, y, s) => C.enLigne ? "" : `<text x="${w / 2}" y="${y}" text-anchor="middle" font-family="Georgia,serif" font-size="${s}" fill="#14205C">${t}</text>`;
 const PH = {
   couple: () => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 640"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#EAF5FD"/><stop offset="1" stop-color="#5BB0E8"/></linearGradient></defs><rect width="480" height="640" fill="url(#a)"/><circle cx="240" cy="250" r="170" fill="#fff" opacity=".55"/><g transform="translate(75 122) scale(1.5)">${inner("duo")}</g>${label("Photo du couple", 480, 58, 22)}</svg>`),
   coupleDetoure: () => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400"><g transform="translate(-8 74) scale(1.39)">${inner("duo")}</g><rect x="60" y="22" width="200" height="34" rx="17" fill="#fff"/>${label("Photo détourée (PNG)", 320, 44, 16)}</svg>`),
