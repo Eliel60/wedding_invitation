@@ -1,10 +1,15 @@
 import MODELE from "../index.html";
 import ADMIN from "./admin.html";
-import PARTAGE from "../partage.jpg";
+import P_BLEU from "../partage.jpg";
+import P_ROSE from "../partage-rose.jpg";
+import P_ROUGE from "../partage-rouge.jpg";
+import P_VERT from "../partage-vert.jpg";
 
 const JOUR = 86400, enc = new TextEncoder();
 const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/ogg": "ogg", "audio/wav": "wav" };
 const MAX_IMAGE = 4e6, MAX_AUDIO = 12e6;
+const PARTAGES = { "partage.jpg": P_BLEU, "partage-rose.jpg": P_ROSE, "partage-rouge.jpg": P_ROUGE, "partage-vert.jpg": P_VERT };
+const COULEURS = ["bleu", "rose", "rouge", "vert"];
 const RESERVES = new Set(["admin", "api", "media", "partage", "favicon", "robots"]);
 
 class Erreur extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -56,7 +61,7 @@ function propre(c, id) {
   if (carte && !/^https:\/\//i.test(carte)) throw new Erreur(400, "Le lien Google Maps doit commencer par https://");
   return {
     mariee: txt(c.mariee, 60), marie: txt(c.marie, 60), date: txt(c.date, 80), dateISO: jour(c.dateISO),
-    musique: media(c.musique),
+    couleur: COULEURS.includes(c.couleur) ? c.couleur : "bleu", musique: media(c.musique),
     photos: { couple: media(o("photos").couple), coupleDetoure: media(o("photos").coupleDetoure), table: media(o("photos").table), tissu: media(o("photos").tissu), modeles: liste(o("photos").modeles, 8, media) },
     textes: { ouverture: txt(o("textes").ouverture), oui: txt(o("textes").oui, 60), verset: txt(o("textes").verset, 600), versetRef: txt(o("textes").versetRef, 80), histoireTitre: txt(o("textes").histoireTitre, 80) },
     histoire: txt(c.histoire, 3000),
@@ -175,13 +180,14 @@ async function media(req, env, cle) {
 /* ── Page d'un couple ── */
 const q = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 function page(row, url) {
-  const c = JSON.parse(row.config), adresse = `${url.origin}/${row.slug}`;
-  const titre = `${c.mariee} & ${c.marie} ${c.textes.oui}`, desc = c.partage.description, image = url.origin + (c.partage.image || "/partage.jpg");
+  const c = JSON.parse(row.config), ton = c.couleur || "bleu", adresse = `${url.origin}/${row.slug}`;
+  const titre = `${c.mariee} & ${c.marie} ${c.textes.oui}`, desc = c.partage.description, image = url.origin + (c.partage.image || (ton === "bleu" ? "/partage.jpg" : `/partage-${ton}.jpg`));
   c.enLigne = true; c.rsvp.endpoint = `/${row.slug}/rsvp`; c.partage = { titre, description: desc, url: adresse, image };
   const m = (k, v, a = "property") => `<meta ${a}="${k}" content="${q(v)}">`;
   const og = [m("description", desc, "name"), m("og:type", "website"), m("og:locale", "fr_FR"), m("og:title", titre), m("og:description", desc), m("og:url", adresse), m("og:image", image), m("og:image:width", "1200"), m("og:image:height", "630"), m("twitter:card", "summary_large_image", "name")].join("\n");
   const data = JSON.stringify(c).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
   return MODELE
+    .replace('<html lang="fr">', () => `<html lang="fr" data-couleur="${ton}">`)
     .replace(/<title>[^]*?<\/title>/, () => `<title>${q(titre)}</title>`)
     .replace(/<!-- OG:DEBUT -->[^]*?<!-- OG:FIN -->/, () => og)
     .replace(/<!-- CONFIG:CLIENT[^>]*-->/, () => `<script>Object.assign(CONFIG, ${data})</script>`);
@@ -205,7 +211,7 @@ export default {
     const url = new URL(req.url), p = url.pathname.split("/").filter(Boolean), lecture = req.method === "GET" || req.method === "HEAD";
     try {
       if (!p.length) return Response.redirect(url.origin + "/admin", 302);
-      if (p[0] === "partage.jpg") return new Response(PARTAGE, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" } });
+      if (Object.hasOwn(PARTAGES, p[0])) return new Response(PARTAGES[p[0]], { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" } });
       if (p[0] === "admin" && !p[1]) return html(ADMIN, 200, { "Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" });
       if (p[0] === "media" && p.length === 3 && lecture) return await media(req, env, `${p[1]}/${p[2]}`);
       if (/\./.test(p[0])) return new Response("Introuvable", { status: 404 });

@@ -25,6 +25,7 @@ La page `/admin`, protégée par mot de passe, permet de :
 
 - créer, modifier, mettre en ligne ou supprimer une invitation ;
 - ajouter les photos, réduites automatiquement, et la musique ;
+- choisir la couleur : bleu, rose, rouge ou vert ;
 - copier le lien ou l'envoyer au client par WhatsApp ;
 - lire les réponses au R.S.V.P et les télécharger pour Excel.
 
@@ -66,6 +67,10 @@ Les parties suivantes concernent l'usage de `index.html` sans le système d'admi
 
 Téléchargez `index.html` et ouvrez-le dans un navigateur.
 
+### Comparer les couleurs
+
+Ajoutez `?couleur=rose`, `?couleur=rouge` ou `?couleur=vert` à la fin de l'adresse de la page d'exemple. Ces liens permettent aux mariés de choisir. Sur l'invitation d'un couple, seule la couleur choisie par l'administrateur s'applique.
+
 ### Personnaliser
 
 Ouvrez `index.html` dans un éditeur de texte et cherchez `const CONFIG`. Tout ce qui change d'un couple à l'autre s'y trouve.
@@ -73,6 +78,7 @@ Ouvrez `index.html` dans un éditeur de texte et cherchez `const CONFIG`. Tout c
 | Champ | Contenu |
 |---|---|
 | `mariee`, `marie`, `date` | Prénoms et date du mariage |
+| `couleur` | `"bleu"`, `"rose"`, `"rouge"` ou `"vert"` |
 | `musique` | Fichier audio, par exemple `"musique.mp3"` (moins de 3 Mo conseillé) |
 | `photos` | Photos du couple, de la table, du tissu et des 8 tenues |
 | `textes` | Phrase d'ouverture, verset, titre de l'histoire |

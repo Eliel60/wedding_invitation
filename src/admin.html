@@ -40,6 +40,11 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 details{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
 summary{padding:16px 18px;font-weight:700;font-size:17px;cursor:pointer}
 details>div{padding:0 18px 20px}
+.tons{border:0;padding:0;margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}.tons legend{padding:0}
+.tons label{position:relative;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 16px 6px 8px;margin:0;border:2px solid var(--line);border-radius:99px;cursor:pointer}
+.tons i{width:32px;height:32px;border-radius:50%}
+.tons input:not([type=color]):not([type=file]){position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}
+.tons label:has(:checked){border-color:var(--navy);background:var(--pale)}.tons label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
 .li{display:flex;gap:8px;margin-top:8px;align-items:center}.li input:not([type=color]){flex:1;min-width:0}
 .li .b{padding:8px 12px;flex:none}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:16px}
@@ -84,13 +89,21 @@ async function api(path, method = "GET", body, type = "application/json") {
 const run = (btn, f) => async () => { btn.disabled = true; try { await f(); } catch (e) { toast(e.message); } btn.disabled = false; };
 const act = (t, f, cls) => { const b = B(t, null, cls); b.onclick = run(b, f); return b; };
 
+/* Couleurs proposées : [nom, aperçu foncé, aperçu clair, tons conseillés pour la tenue] */
+const COULEURS = {
+  bleu:  ["Bleu", "#1E3FAE", "#5BB0E8", [["Bleu marine", "#14205C"], ["Bleu pâle", "#DCEEFB"], ["Bleu ciel", "#5BB0E8"], ["Gris ardoise", "#708090"]]],
+  rose:  ["Rose", "#B0305F", "#F0A5BD", [["Framboise", "#B0305F"], ["Rose pâle", "#FCE4EC"], ["Rose", "#F0A5BD"], ["Gris perle", "#A9A4A8"]]],
+  rouge: ["Rouge", "#A01523", "#EE9F98", [["Bordeaux", "#4C0812"], ["Rouge", "#BC2330"], ["Champagne", "#F0DFC8"], ["Noir", "#1C1A1C"]]],
+  vert:  ["Vert", "#1F6140", "#8DC79C", [["Vert sapin", "#0E3524"], ["Vert pâle", "#DFF0E2"], ["Vert tendre", "#8DC79C"], ["Beige", "#D9CBB2"]]]
+};
 /* ── Modèle de départ d'une nouvelle invitation ── */
 const DEPART = {
+  couleur: "bleu",
   textes: { ouverture: "Cliquez sur le bouton de l'enveloppe", oui: "se disent OUI", verset: "« Celui qui trouve une femme trouve le bonheur, et obtient une faveur de l'Éternel. »", versetRef: "Proverbes 18:22", histoireTitre: "Il était une fois, nous..." },
   photos: { modeles: [] }, theme: {}, lieu: {},
   rsvp: { merciOui: "Votre présence est confirmée. Nous avons hâte de célébrer avec vous.", merciNon: "Votre réponse est bien enregistrée. Vous serez avec nous par la pensée." },
   programme1: [{ nom: "Civilité", heure: "09H00" }, { nom: "Brunch", heure: "11H30" }], programme2: [{ nom: "Dot", heure: "16H00" }, { nom: "Réjouissances", heure: "19H00" }],
-  tenueJour: { titre: "Style vestimentaire classe", note: "Tenue de ville élégante, dans les tons ci-dessous.", couleurs: [["Bleu marine", "#14205C"], ["Bleu pâle", "#DCEEFB"], ["Bleu ciel", "#5BB0E8"], ["Gris ardoise", "#708090"]] },
+  tenueJour: { titre: "Style vestimentaire classe", note: "Tenue de ville élégante, dans les tons ci-dessous.", couleurs: COULEURS.bleu[3] },
   tenueSoir: { titre: "Style vestimentaire afritude", note: "Pagne, wax ou tenue traditionnelle : portez vos plus belles couleurs." },
   cadeaux: { texte: "Votre présence est notre plus beau cadeau.", options: [] },
   contacts: [], messageWhatsApp: "Bonjour, je vous écris au sujet du mariage.",
@@ -158,11 +171,17 @@ async function editeur(id) {
   const T = (lab, p, aide, long) => wrap(lab, E(long ? "textarea" : "input", { value: getP(d, p) || "", oninput(e) { setP(d, p, e.target.value); touch(); } }), aide);
   const D = (lab, iso, p, aide) => wrap(lab, E("input", { type: "date", value: getP(d, iso) || "", oninput(e) { setP(d, iso, e.target.value); setP(d, p, frDate(e.target.value)); touch(); } }), aide);
   const S = (t, open, ...k) => E("details", { open }, E("summary", { textContent: t }), E("div", {}, ...k));
+  const redessine = {};
+  const couleur = () => E("fieldset", { className: "tons" }, E("legend", { className: "lab", textContent: "Couleur de l'invitation" }), Object.entries(COULEURS).map(([k, [nom, a, b]]) =>
+    E("label", {}, E("input", { type: "radio", name: "couleur", value: k, checked: (d.couleur || "bleu") === k, onchange() {
+      // la palette de la tenue suit la couleur, sauf si elle a été personnalisée
+      if (Object.values(COULEURS).some(x => JSON.stringify(x[3]) === JSON.stringify(d.tenueJour.couleurs))) { d.tenueJour.couleurs = structuredClone(COULEURS[k][3]); redessine["tenueJour.couleurs"](); }
+      d.couleur = k; touch(); } }), E("i", { style: `background:linear-gradient(135deg,${a} 50%,${b} 50%)` }), nom)));
   /* listes : cols = [clé, libellé, type] */
   const L = (titre, p, cols, vide, max) => {
     const box = E("div"), arr = () => getP(d, p) || (setP(d, p, []), getP(d, p));
     const draw = () => box.replaceChildren(...[...arr().map((it, i) => E("div", { className: "li" }, cols.map(([k, lab, type]) => E("input", { type: type || "text", placeholder: type === "color" ? "" : lab, ariaLabel: `${lab}, ligne ${i + 1}`, value: type === "time" ? it[k].replace(/H/i, ":") : it[k] ?? "", oninput(e) { it[k] = type === "time" ? e.target.value.replace(":", "H") : e.target.value; touch(); } })), E("button", { type: "button", className: "b d", textContent: "×", ariaLabel: `Supprimer la ligne ${i + 1}`, onclick() { arr().splice(i, 1); draw(); touch(); } }))), arr().length < max && E("div", { className: "row", style: "margin-top:8px" }, B("Ajouter", () => { arr().push(vide()); draw(); touch(); }))].filter(Boolean));
-    draw(); return E("div", { className: "f" }, E("span", { className: "lab", textContent: titre }), box);
+    draw(); redessine[p] = draw; return E("div", { className: "f" }, E("span", { className: "lab", textContent: titre }), box);
   };
   const upload = async b => (await api(`clients/${id}/media`, "POST", b, b.type)).url;
   const envoi = async f => { busy++; bs.disabled = bp.disabled = true; etat.textContent = "Envoi du fichier..."; try { await f(); touch(); } catch (e) { toast(e.message); etat.textContent = dirty ? "Non enregistré" : "Enregistré"; } if (!--busy) bs.disabled = bp.disabled = false; };
@@ -194,8 +213,8 @@ async function editeur(id) {
 
   app.replaceChildren(E("p", {}, E("a", { href: "#/", textContent: "Tous les couples" })),
     E("div", { className: "row", style: "margin-top:8px" }, E("h2", { textContent: `${d.mariee} & ${d.marie}` }), tag), liens, E("div", { style: "height:16px" }), carteTodo,
-    S("Couple et date", true, E("div", { className: "g" }, T("Prénom de la mariée", "mariee"), T("Prénom du marié", "marie"), D("Date du mariage", "dateISO", "date"), D("Réponse souhaitée avant le", "rsvp.limiteISO", "rsvp.dateLimite")),
-      wrap("WhatsApp du client", E("input", { type: "tel", value: c.tel, oninput(e) { c.tel = e.target.value; touch(); } }), "Pour lui envoyer le lien. Ce numéro n'apparaît pas sur l'invitation. Avec l'indicatif du pays.")),
+    S("Couple, date et couleur", true, E("div", { className: "g" }, T("Prénom de la mariée", "mariee"), T("Prénom du marié", "marie"), D("Date du mariage", "dateISO", "date"), D("Réponse souhaitée avant le", "rsvp.limiteISO", "rsvp.dateLimite")),
+      couleur(), wrap("WhatsApp du client", E("input", { type: "tel", value: c.tel, oninput(e) { c.tel = e.target.value; touch(); } }), "Pour lui envoyer le lien. Ce numéro n'apparaît pas sur l'invitation. Avec l'indicatif du pays.")),
     S("Photos et musique", true, E("div", { className: "ph" },
       PP("Photo du couple", "photos.couple", 960, 1200, false, async f => { d.partage.image = f ? await upload(await apercu(f)) : ""; }),
       PP("Couple détouré", "photos.coupleDetoure", 640, 800, true), PP("Table dressée", "photos.table", 960, 720), PP("Tissu wax", "photos.tissu", 300, 300)),
